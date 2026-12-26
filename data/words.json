@@ -1,0 +1,28 @@
+{
+  "sets": [
+    {
+      "id": "day-01-unit-18",
+      "title": "DAY 01 (Unit 18 · 18단어)",
+      "words": [
+        { "word": "above", "meaning": "~보다 위에, 위에, ~ 이상으로", "sentence": "In my dream, I flew high above the clouds." },
+        { "word": "attach", "meaning": "붙이다, 첨부하다", "sentence": "Could you attach the file to the email?" },
+        { "word": "breath", "meaning": "숨, 호흡", "sentence": "Take a deep breath and relax." },
+        { "word": "command", "meaning": "명령, 지휘, 명령하다", "sentence": "A general commands the soldiers." },
+        { "word": "decision", "meaning": "결정, 판단", "sentence": "You should make a decision before the weekend." },
+        { "word": "elder", "meaning": "나이가 더 많은, 손위의", "sentence": "I got some useful advice from my elder brother." },
+        { "word": "factory", "meaning": "공장", "sentence": "The company built a car factory." },
+        { "word": "goods", "meaning": "상품, 제품", "sentence": "They sell many kinds of goods." },
+        { "word": "interior", "meaning": "내부, 안쪽, 내부의", "sentence": "They entered the dark interior of the building." },
+        { "word": "international", "meaning": "국제적인", "sentence": "Our plane will arrive at Incheon International Airport." },
+        { "word": "obey", "meaning": "순종하다, 복종하다, 준수하다", "sentence": "Drivers should always obey traffic laws." },
+        { "word": "pollution", "meaning": "오염, 공해", "sentence": "Air pollution is a serious problem." },
+        { "word": "rate", "meaning": "요금, 비율, 속도", "sentence": "Let's check today's exchange rate." },
+        { "word": "result", "meaning": "결과, (결과로서) 일어나다", "sentence": "The accident happened as a result of the storm." },
+        { "word": "settle", "meaning": "정착하다, 해결하다", "sentence": "He wants to settle in his hometown." },
+        { "word": "spill", "meaning": "엎지르다, 쏟다, 흘리다", "sentence": "Be careful not to spill the milk." },
+        { "word": "surface", "meaning": "표면, 수면, 지면", "sentence": "We can see spots on the sun's surface." },
+        { "word": "transfer", "meaning": "이동하다, 옮기다, 갈아타다", "sentence": "Get off at city hall and transfer to the subway." }
+      ]
+    }
+  ]
+}
