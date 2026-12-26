@@ -1,0 +1,19 @@
+{
+  "sets": [
+    {
+      "id": "ee-ea-17",
+      "title": "Phonics ee / ea (Unit 17)",
+      "words": [
+        { "word": "bee", "meaning": "벌", "sentence": "A yellow bee is on the flower." },
+        { "word": "feet", "meaning": "발 (foot의 복수형)", "sentence": "Wash your hands and feet." },
+        { "word": "green", "meaning": "초록색", "sentence": "The grass is very green." },
+        { "word": "leaf", "meaning": "나뭇잎", "sentence": "A green leaf fell from the tree." },
+        { "word": "meat", "meaning": "고기", "sentence": "We eat meat for dinner." },
+        { "word": "peel", "meaning": "껍질을 벗기다", "sentence": "Please peel the orange for me." },
+        { "word": "sea", "meaning": "바다", "sentence": "Many fish live in the deep sea." },
+        { "word": "seed", "meaning": "씨앗", "sentence": "I planted a small seed in the pot." },
+        { "word": "tea", "meaning": "차 (마시는 차)", "sentence": "Would you like a cup of hot tea?" }
+      ]
+    }
+  ]
+}
