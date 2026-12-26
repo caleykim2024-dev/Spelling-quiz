@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>영어 스펠링 듣기 퀴즈</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./config.js"></script>
+  <style>
+    :root {
+      --primary: #3b82f6;
+      --primary-dark: #2563eb;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --success: #16a34a;
+      --error: #dc2626;
+      --warn: #d97706;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border-radius: 20px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+      padding: 24px;
+      border: 1px solid var(--border);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .badge {
+      background: #eff6ff;
+      color: var(--primary-dark);
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .field-label {
+      display: block;
+      text-align: left;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .audio-box {
+      background: #f1f5f9;
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .audio-buttons {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-play {
+      background: var(--primary);
+      color: white;
+      font-size: 1.02rem;
+      padding: 14px 20px;
+    }
+    .btn-play:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-play:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-review {
+      background: #f59e0b;
+      color: white;
+      font-size: 1.02rem;
+      padding: 14px 20px;
+    }
+    .btn-review:hover:not(:disabled) { background: #d97706; }
+
+    .btn-sub {
+      background: white;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-sub:hover { background: #f8fafc; }
+
+    .hint-area {
+      text-align: center;
+      margin-bottom: 16px;
+      min-height: 48px;
+    }
+
+    .hint-text {
+      margin-top: 8px;
+      font-size: 0.95rem;
+      color: #334155;
+      background: #fefce8;
+      border: 1px solid #fef08a;
+      padding: 10px 14px;
+      border-radius: 10px;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    input[type="search"] {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 1.35rem;
+      text-align: center;
+      letter-spacing: 2px;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      outline: none;
+      font-weight: 700;
+      -webkit-appearance: none;
+    }
+    input[type="search"]::-webkit-search-cancel-button,
+    input[type="search"]::-webkit-search-decoration {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    input[type="search"]:focus { border-color: var(--primary); }
+
+    .btn-submit {
+      background: #0f172a;
+      color: white;
+      width: 100%;
+      padding: 14px;
+      font-size: 1rem;
+    }
+    .btn-submit:hover { background: #1e293b; }
+
+    .feedback {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 12px;
+      text-align: center;
+      font-weight: 600;
+      display: none;
+    }
+    .feedback.correct {
+      display: block;
+      background: #dcfce7;
+      color: var(--success);
+    }
+    .feedback.wrong {
+      display: block;
+      background: #fee2e2;
+      color: var(--error);
+    }
+
+    .result-screen { text-align: center; display: none; }
+    .score-big { font-size: 2.5rem; font-weight: 800; color: var(--primary); margin: 12px 0; }
+    .wrong-list {
+      text-align: left;
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 14px;
+      margin: 16px 0;
+      border: 1px solid var(--border);
+    }
+    .wrong-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 0.95rem;
+    }
+    .wrong-item:last-child { border-bottom: none; }
+    .status-line {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .error-banner {
+      background: #fef2f2;
+      color: var(--error);
+      border: 1px solid #fecaca;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 시작 화면 -->
+    <div id="start-screen" style="text-align: center;">
+      <span class="badge" id="set-badge">단어장 로딩 중...</span>
+      <h2 style="margin: 14px 0 8px;">원어민 발음 스펠링 테스트</h2>
+      <p id="set-desc" style="color: var(--muted); font-size: 0.95rem; margin-bottom: 16px;">
+        소리를 잘 듣고 정확한 영어 철자를 입력해 보세요.
+      </p>
+
+      <div id="error-banner" class="error-banner"></div>
+
+      <label class="field-label" for="set-select">단어 세트 선택</label>
+      <select id="set-select" disabled></select>
+
+      <div style="margin-bottom: 18px;">
+        <label style="font-size: 0.9rem; color: var(--text); cursor: pointer;">
+          <input type="checkbox" id="show-meaning-default" checked /> 처음부터 한글 뜻 함께 보기
+        </label>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <button id="start-review-btn" class="btn-review hidden" style="width: 100%;" onclick="startQuiz('db_review')">
+          🔥 누적 틀린 문제만 다시 풀기 (<span id="db-review-count">0</span>단어)
+        </button>
+        <button id="start-btn" class="btn-play" style="width: 100%;" onclick="startQuiz('all')" disabled>
+          전체 문제 시작하기 ▶
+        </button>
+      </div>
+      <div id="db-status" class="status-line">config.js 연결 확인 중...</div>
+    </div>
+
+    <!-- 퀴즈 화면 -->
+    <div id="quiz-screen" class="hidden">
+      <div class="header">
+        <span class="badge" id="q-counter">1 / 9</span>
+        <span style="font-size: 0.9rem; color: var(--muted);" id="score-live">점수: 0</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+
+      <div class="audio-box">
+        <button class="btn-play" onclick="speakWord(0.95)">🔊 단어 듣기</button>
+        <div class="audio-buttons">
+          <button class="btn-sub" onclick="speakWord(0.65)">🐢 느리게 듣기</button>
+          <button class="btn-sub" onclick="speakSentence()">💬 예문 듣기</button>
+        </div>
+      </div>
+
+      <div class="hint-area">
+        <button class="btn-sub" style="padding: 6px 12px; font-size: 0.85rem;" onclick="toggleHint()">💡 뜻 / 예문 힌트 보기</button>
+        <div id="hint-box" class="hint-text hidden"></div>
+      </div>
+
+      <form class="input-group" autocomplete="off" onsubmit="handleSubmit(event)">
+        <input
+          type="search"
+          id="answer-input"
+          name="spell_quiz_field_x9"
+          placeholder="스펠링 입력"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="none"
+          spellcheck="false"
+          enterkeyhint="done"
+          data-lpignore="true"
+          data-form-type="other"
+        />
+        <button type="submit" class="btn-submit" id="submit-btn">정답 확인</button>
+      </form>
+
+      <div id="feedback" class="feedback"></div>
+    </div>
+
+    <!-- 결과 화면 -->
+    <div id="result-screen" class="result-screen">
+      <span class="badge">테스트 완료!</span>
+      <div class="score-big" id="final-score">9 / 9</div>
+      <p id="result-msg" style="color: var(--muted);"></p>
+      <div id="save-status" class="status-line">채점 결과 DB 저장 중...</div>
+
+      <div id="wrong-container" class="wrong-list hidden">
+        <div style="font-weight: 700; margin-bottom: 8px; color: var(--error);">이번 회차 틀린 단어</div>
+        <div id="wrong-items"></div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px;">
+        <button id="retry-wrong-btn" class="btn-review hidden" onclick="startQuiz('session_wrong')">방금 틀린 단어 바로 다시 풀기 🔁</button>
+        <button class="btn-play" onclick="startQuiz('all')">전체 단어 다시 풀기</button>
+        <button class="btn-sub" onclick="backToStart()">처음 화면 (누적 오답 확인)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PROFILE_KEY = "default";
+    const DATA_URL = "./data/words.json";
+
+    function resolveSupabaseConfig() {
+      const candidates = [
+        window.SUPABASE_CONFIG,
+        window.CONFIG,
+        window.ENV,
+        window.supabaseConfig,
+        window
+      ];
+
+      for (const src of candidates) {
+        if (!src) continue;
+        const url = src.SUPABASE_URL || src.supabaseUrl || src.url;
+        const key = src.SUPABASE_ANON_KEY || src.supabaseAnonKey || src.anonKey || src.key;
+        if (typeof url === "string" && typeof key === "string" && url.startsWith("https://") && key.length > 20) {
+          return { url, key };
+        }
+      }
+      return null;
+    }
+
+    const supaCfg = resolveSupabaseConfig();
+    const db = supaCfg && window.supabase
+      ? window.supabase.createClient(supaCfg.url, supaCfg.key)
+      : null;
+
+    let wordSets = [];
+    let currentSet = null;
+    let progressMap = {};
+    let quizList = [];
+    let currentMode = "all";
+    let currentIndex = 0;
+    let score = 0;
+    let sessionWrongList = [];
+    let answered = false;
+    let hintVisible = false;
+
+    async function loadWordSets() {
+      const errorBanner = document.getElementById("error-banner");
+      const select = document.getElementById("set-select");
+      const startBtn = document.getElementById("start-btn");
+
+      try {
+        const res = await fetch(`${DATA_URL}?v=${Date.now()}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!Array.isArray(data.sets) || data.sets.length === 0) {
+          throw new Error("sets 배열이 비어 있습니다.");
+        }
+
+        wordSets = data.sets;
+        select.innerHTML = wordSets
+          .map((set, idx) => `<option value="${idx}">${set.title} (${set.words.length}단어)</option>`)
+          .join("");
+        select.disabled = false;
+        select.addEventListener("change", onSetChange);
+
+        await onSetChange();
+        startBtn.disabled = false;
+      } catch (err) {
+        errorBanner.style.display = "block";
+        errorBanner.innerHTML = `단어장(<code>data/words.json</code>) 로드 실패: ${err.message}`;
+        document.getElementById("set-badge").textContent = "로드 오류";
+      }
+    }
+
+    async function onSetChange() {
+      const idx = Number(document.getElementById("set-select").value || 0);
+      currentSet = wordSets[idx];
+      if (!currentSet) return;
+
+      document.getElementById("set-badge").textContent = currentSet.id || "Word Set";
+      document.getElementById("set-desc").innerHTML =
+        `소리를 잘 듣고 정확한 영어 철자를 입력해 보세요.<br/>(총 ${currentSet.words.length}문제 / 랜덤 출제)`;
+
+      await fetchDbProgress();
+    }
+
+    async function fetchDbProgress() {
+      const statusEl = document.getElementById("db-status");
+      const reviewBtn = document.getElementById("start-review-btn");
+      const reviewCountEl = document.getElementById("db-review-count");
+
+      progressMap = {};
+      if (!db || !currentSet) {
+        statusEl.textContent = "⚠️ config.js에서 Supabase 설정을 찾지 못해 로컬 모드로 동작합니다.";
+        reviewBtn.classList.add("hidden");
+        return;
+      }
+
+      statusEl.textContent = "DB 오답 기록 불러오는 중...";
+      const { data, error } = await db
+        .from("spelling_word_progress")
+        .select("*")
+        .eq("profile_key", PROFILE_KEY)
+        .eq("set_id", currentSet.id);
+
+      if (error) {
+        statusEl.textContent = `DB 조회 오류: ${error.message}`;
+        reviewBtn.classList.add("hidden");
+        return;
+      }
+
+      (data || []).forEach(row => {
+        progressMap[row.word.toLowerCase()] = row;
+      });
+
+      const reviewWords = currentSet.words.filter(w => progressMap[w.word.toLowerCase()]?.needs_review);
+      if (reviewWords.length > 0) {
+        reviewCountEl.textContent = reviewWords.length;
+        reviewBtn.classList.remove("hidden");
+        statusEl.textContent = `✅ config.js 연동 완료 · 복습 필요 ${reviewWords.length}단어`;
+      } else {
+        reviewBtn.classList.add("hidden");
+        statusEl.textContent = "✅ config.js 연동 완료 · 누적 오답 없음";
+      }
+    }
+
+    function shuffle(arr) {
+      return [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    function getBestEnglishVoice() {
+      const voices = window.speechSynthesis.getVoices();
+      return (
+        voices.find(v => v.lang === "en-US" && (v.name.includes("Google") || v.name.includes("Samantha") || v.name.includes("Natural"))) ||
+        voices.find(v => v.lang === "en-US") ||
+        voices.find(v => v.lang.startsWith("en"))
+      );
+    }
+
+    function speakText(text, rate = 0.95) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "en-US";
+      utter.rate = rate;
+      const voice = getBestEnglishVoice();
+      if (voice) utter.voice = voice;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function speakWord(rate = 0.95) {
+      const current = quizList[currentIndex];
+      if (current) speakText(current.word, rate);
+    }
+
+    function speakSentence() {
+      const current = quizList[currentIndex];
+      if (current) speakText(current.sentence, 0.9);
+    }
+
+    function startQuiz(mode) {
+      currentMode = mode;
+      let source = [];
+
+      if (mode === "session_wrong") {
+        source = sessionWrongList;
+      } else if (mode === "db_review") {
+        source = currentSet.words.filter(w => progressMap[w.word.toLowerCase()]?.needs_review);
+      } else {
+        source = currentSet.words;
+      }
+
+      if (!source || source.length === 0) return;
+
+      quizList = shuffle(source);
+      currentIndex = 0;
+      score = 0;
+      sessionWrongList = [];
+
+      document.getElementById("start-screen").classList.add("hidden");
+      document.getElementById("result-screen").style.display = "none";
+      document.getElementById("quiz-screen").classList.remove("hidden");
+
+      loadQuestion();
+    }
+
+    async function backToStart() {
+      window.speechSynthesis.cancel();
+      document.getElementById("result-screen").style.display = "none";
+      document.getElementById("quiz-screen").classList.add("hidden");
+      document.getElementById("start-screen").classList.remove("hidden");
+      await fetchDbProgress();
+    }
+
+    function loadQuestion() {
+      answered = false;
+      const current = quizList[currentIndex];
+      const showMeaningDefault = document.getElementById("show-meaning-default").checked;
+
+      document.getElementById("q-counter").textContent = `${currentIndex + 1} / ${quizList.length}`;
+      document.getElementById("score-live").textContent = `점수: ${score}`;
+      document.getElementById("progress-fill").style.width = `${(currentIndex / quizList.length) * 100}%`;
+
+      const input = document.getElementById("answer-input");
+      input.value = "";
+      input.disabled = false;
+      input.focus();
+
+      document.getElementById("submit-btn").textContent = "정답 확인";
+
+      const feedback = document.getElementById("feedback");
+      feedback.className = "feedback";
+      feedback.textContent = "";
+
+      const hintBox = document.getElementById("hint-box");
+      const maskedSentence = current.sentence.replace(new RegExp(current.word, "gi"), "_____");
+      hintBox.innerHTML = `<strong>뜻:</strong> ${current.meaning}<br/><span style="font-size:0.85rem; color:#475569;">${maskedSentence}</span>`;
+
+      hintVisible = showMeaningDefault;
+      hintBox.classList.toggle("hidden", !hintVisible);
+
+      setTimeout(() => speakWord(0.95), 250);
+    }
+
+    function toggleHint() {
+      hintVisible = !hintVisible;
+      document.getElementById("hint-box").classList.toggle("hidden", !hintVisible);
+    }
+
+    async function saveWordResultToDb(item, isCorrect, userAns) {
+      if (!db || !currentSet) return;
+      const key = item.word.toLowerCase();
+      const prev = progressMap[key] || { attempts: 0, wrong_count: 0, streak: 0, needs_review: false };
+
+      const newAttempts = prev.attempts + 1;
+      const newWrongCount = isCorrect ? prev.wrong_count : prev.wrong_count + 1;
+      const newStreak = isCorrect ? prev.streak + 1 : 0;
+      const newNeedsReview = isCorrect ? (prev.needs_review && newStreak < 2) : true;
+
+      const payload = {
+        profile_key: PROFILE_KEY,
+        set_id: currentSet.id,
+        word: item.word,
+        meaning: item.meaning,
+        attempts: newAttempts,
+        wrong_count: newWrongCount,
+        streak: newStreak,
+        needs_review: newNeedsReview,
+        last_answer: userAns,
+        updated_at: new Date().toISOString()
+      };
+
+      progressMap[key] = payload;
+      await db.from("spelling_word_progress").upsert(payload, {
+        onConflict: "profile_key,set_id,word"
+      });
+    }
+
+    async function handleSubmit(e) {
+      e.preventDefault();
+      if (answered) {
+        currentIndex++;
+        if (currentIndex < quizList.length) {
+          loadQuestion();
+        } else {
+          await showResults();
+        }
+        return;
+      }
+
+      const input = document.getElementById("answer-input");
+      const userAns = input.value.trim().toLowerCase();
+      if (!userAns) {
+        input.focus();
+        return;
+      }
+
+      answered = true;
+      input.disabled = true;
+      const current = quizList[currentIndex];
+      const feedback = document.getElementById("feedback");
+      const isCorrect = userAns === current.word.toLowerCase();
+
+      if (isCorrect) {
+        score++;
+        document.getElementById("score-live").textContent = `점수: ${score}`;
+        feedback.className = "feedback correct";
+        feedback.innerHTML = `⭕ 정답입니다! <strong>${current.word}</strong> (${current.meaning})`;
+        speakWord(1.0);
+      } else {
+        sessionWrongList.push(current);
+        feedback.className = "feedback wrong";
+        feedback.innerHTML = `❌ 오답! 입력: <u>${userAns}</u> → 정답: <strong>${current.word}</strong> (${current.meaning})`;
+        speakWord(0.75);
+      }
+
+      saveWordResultToDb(current, isCorrect, userAns);
+
+      document.getElementById("submit-btn").textContent =
+        currentIndex + 1 < quizList.length ? "다음 문제 →" : "결과 보기";
+    }
+
+    async function showResults() {
+      document.getElementById("quiz-screen").classList.add("hidden");
+      const resultScreen = document.getElementById("result-screen");
+      resultScreen.style.display = "block";
+
+      document.getElementById("final-score").textContent = `${score} / ${quizList.length}`;
+      document.getElementById("result-msg").textContent =
+        sessionWrongList.length === 0
+          ? "완벽해요! 모든 단어의 스펠링을 정확히 맞혔습니다 🎉"
+          : `${sessionWrongList.length}개 단어가 오답 노트에 저장되었습니다.`;
+
+      const wrongContainer = document.getElementById("wrong-container");
+      const retryBtn = document.getElementById("retry-wrong-btn");
+      const wrongItems = document.getElementById("wrong-items");
+
+      if (sessionWrongList.length > 0) {
+        wrongContainer.classList.remove("hidden");
+        retryBtn.classList.remove("hidden");
+        wrongItems.innerHTML = sessionWrongList
+          .map(w => `<div class="wrong-item"><strong>${w.word}</strong><span>${w.meaning}</span></div>`)
+          .join("");
+      } else {
+        wrongContainer.classList.add("hidden");
+        retryBtn.classList.add("hidden");
+      }
+
+      const saveStatus = document.getElementById("save-status");
+      if (!db || !currentSet) {
+        saveStatus.textContent = "로컬 모드 (DB 미연결)";
+        return;
+      }
+
+      const { error } = await db.from("spelling_quiz_sessions").insert({
+        profile_key: PROFILE_KEY,
+        set_id: currentSet.id,
+        set_title: currentSet.title,
+        mode: currentMode,
+        total_count: quizList.length,
+        correct_count: score,
+        wrong_words: sessionWrongList.map(w => w.word)
+      });
+
+      saveStatus.textContent = error
+        ? `⚠️ 세션 저장 실패: ${error.message}`
+        : "✅ 채점 결과 및 오답 DB 저장 완료";
+    }
+
+    window.speechSynthesis.onvoiceschanged = getBestEnglishVoice;
+    loadWordSets();
+  </script>
+</body>
+</html>
