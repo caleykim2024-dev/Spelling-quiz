@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>영어 스펠링 듣기f 퀴즈</title>
+  <title>영어 스펠링 듣기 퀴즈</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./config.js"></script>
   <style>
@@ -236,6 +236,7 @@
       font-size: 0.82rem;
       color: var(--muted);
       margin-top: 10px;
+      word-break: break-word;
     }
     .error-banner {
       background: #fef2f2;
@@ -246,6 +247,7 @@
       font-size: 0.9rem;
       margin-bottom: 14px;
       display: none;
+      word-break: break-word;
     }
     .hidden { display: none !important; }
   </style>
@@ -349,38 +351,49 @@
     const FALLBACK_DATA_URL = "./data/words.json";
 
     function resolveSupabaseConfig() {
-      const upperWindow = typeof Window !== "undefined" ? Window : null;
-      const candidates = [
-        upperWindow?.APP_CONFIG,
-        window.Window?.APP_CONFIG,
-        window.APP_CONFIG,
-        window.SUPABASE_CONFIG,
-        window.CONFIG,
-        window.ENV,
-        window.supabaseConfig,
-        window
-      ];
+      try {
+        const upperWindow = typeof Window !== "undefined" ? Window : null;
+        const candidates = [
+          upperWindow?.APP_CONFIG,
+          window.Window?.APP_CONFIG,
+          window.APP_CONFIG,
+          window.SUPABASE_CONFIG,
+          window.CONFIG,
+          window.ENV,
+          window.supabaseConfig,
+          window
+        ];
 
-      for (const src of candidates) {
-        if (!src) continue;
-        const url = src.SUPABASE_URL || src.supabaseUrl || src.url;
-        const key = src.SUPABASE_ANON_KEY || src.supabaseAnonKey || src.anonKey || src.key;
-        if (
-          typeof url === "string" &&
-          typeof key === "string" &&
-          url.startsWith("https://") &&
-          key.trim().length > 0
-        ) {
-          return { url, key };
+        for (const src of candidates) {
+          if (!src) continue;
+          const url = src.SUPABASE_URL || src.supabaseUrl || src.url;
+          const key = src.SUPABASE_ANON_KEY || src.supabaseAnonKey || src.anonKey || src.key;
+          if (
+            typeof url === "string" &&
+            typeof key === "string" &&
+            url.startsWith("https://") &&
+            key.trim().length > 0
+          ) {
+            return { url, key };
+          }
         }
+      } catch (err) {
+        console.warn("Config lookup failed:", err);
       }
       return null;
     }
 
-    const supaCfg = resolveSupabaseConfig();
-    const db = supaCfg && window.supabase
-      ? window.supabase.createClient(supaCfg.url, supaCfg.key)
-      : null;
+    let db = null;
+    let configFound = false;
+    try {
+      const supaCfg = resolveSupabaseConfig();
+      configFound = Boolean(supaCfg);
+      if (supaCfg && window.supabase && typeof window.supabase.createClient === "function") {
+        db = window.supabase.createClient(supaCfg.url, supaCfg.key);
+      }
+    } catch (err) {
+      console.warn("Supabase init failed:", err);
+    }
 
     let wordSets = [];
     let currentSet = null;
@@ -403,6 +416,7 @@
       const errorBanner = document.getElementById("error-banner");
       const select = document.getElementById("set-select");
       const startBtn = document.getElementById("start-btn");
+      const statusEl = document.getElementById("db-status");
 
       try {
         let sets = [];
@@ -422,7 +436,7 @@
           sets = results.flat();
         } else {
           const res = await fetch(`${FALLBACK_DATA_URL}?v=${Date.now()}`);
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          if (!res.ok) throw new Error(`data/index.json 및 data/words.json 로드 실패 (HTTP ${res.status})`);
           sets = normalizeSetsFromJson(await res.json());
         }
 
@@ -443,6 +457,9 @@
         errorBanner.style.display = "block";
         errorBanner.innerHTML = `단어장 로드 실패: ${err.message}`;
         document.getElementById("set-badge").textContent = "로드 오류";
+        statusEl.textContent = configFound
+          ? "config.js 확인됨 · 단어장 경로 점검 필요"
+          : "⚠️ config.js에서 Supabase 설정을 찾지 못해 로컬 모드로 동작합니다.";
       }
     }
 
@@ -452,4 +469,293 @@
       if (!currentSet) return;
 
       document.getElementById("set-badge").textContent = currentSet.id || "Word Set";
-      document.get
+      document.getElementById("set-desc").innerHTML =
+        `소리를 잘 듣고 정확한 영어 철자를 입력해 보세요.<br/>(총 ${currentSet.words.length}문제 / 랜덤 출제)`;
+
+      await fetchDbProgress();
+    }
+
+    async function fetchDbProgress() {
+      const statusEl = document.getElementById("db-status");
+      const reviewBtn = document.getElementById("start-review-btn");
+      const reviewCountEl = document.getElementById("db-review-count");
+
+      progressMap = {};
+      if (!db || !currentSet) {
+        statusEl.textContent = "⚠️ config.js에서 Supabase 설정을 찾지 못해 로컬 모드로 동작합니다.";
+        reviewBtn.classList.add("hidden");
+        return;
+      }
+
+      statusEl.textContent = "DB 오답 기록 불러오는 중...";
+      try {
+        const { data, error } = await db
+          .from("spelling_word_progress")
+          .select("*")
+          .eq("profile_key", PROFILE_KEY)
+          .eq("set_id", currentSet.id);
+
+        if (error) {
+          statusEl.textContent = `DB 조회 오류: ${error.message}`;
+          reviewBtn.classList.add("hidden");
+          return;
+        }
+
+        (data || []).forEach(row => {
+          progressMap[row.word.toLowerCase()] = row;
+        });
+
+        const reviewWords = currentSet.words.filter(w => progressMap[w.word.toLowerCase()]?.needs_review);
+        if (reviewWords.length > 0) {
+          reviewCountEl.textContent = reviewWords.length;
+          reviewBtn.classList.remove("hidden");
+          statusEl.textContent = `✅ config.js 연동 완료 · 복습 필요 ${reviewWords.length}단어`;
+        } else {
+          reviewBtn.classList.add("hidden");
+          statusEl.textContent = "✅ config.js 연동 완료 · 누적 오답 없음";
+        }
+      } catch (err) {
+        statusEl.textContent = `DB 연결 오류: ${err.message}`;
+        reviewBtn.classList.add("hidden");
+      }
+    }
+
+    function shuffle(arr) {
+      return [...arr].sort(() => Math.random() - 0.5);
+    }
+
+    function getBestEnglishVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices();
+      return (
+        voices.find(v => v.lang === "en-US" && (v.name.includes("Google") || v.name.includes("Samantha") || v.name.includes("Natural"))) ||
+        voices.find(v => v.lang === "en-US") ||
+        voices.find(v => v.lang.startsWith("en"))
+      );
+    }
+
+    function speakText(text, rate = 0.95) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "en-US";
+      utter.rate = rate;
+      const voice = getBestEnglishVoice();
+      if (voice) utter.voice = voice;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function speakWord(rate = 0.95) {
+      const current = quizList[currentIndex];
+      if (current) speakText(current.word, rate);
+    }
+
+    function speakSentence() {
+      const current = quizList[currentIndex];
+      if (current) speakText(current.sentence, 0.9);
+    }
+
+    function startQuiz(mode) {
+      currentMode = mode;
+      let source = [];
+
+      if (mode === "session_wrong") {
+        source = sessionWrongList;
+      } else if (mode === "db_review") {
+        source = currentSet.words.filter(w => progressMap[w.word.toLowerCase()]?.needs_review);
+      } else {
+        source = currentSet.words;
+      }
+
+      if (!source || source.length === 0) return;
+
+      quizList = shuffle(source);
+      currentIndex = 0;
+      score = 0;
+      sessionWrongList = [];
+
+      document.getElementById("start-screen").classList.add("hidden");
+      document.getElementById("result-screen").style.display = "none";
+      document.getElementById("quiz-screen").classList.remove("hidden");
+
+      loadQuestion();
+    }
+
+    async function backToStart() {
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      document.getElementById("result-screen").style.display = "none";
+      document.getElementById("quiz-screen").classList.add("hidden");
+      document.getElementById("start-screen").classList.remove("hidden");
+      await fetchDbProgress();
+    }
+
+    function loadQuestion() {
+      answered = false;
+      const current = quizList[currentIndex];
+      const showMeaningDefault = document.getElementById("show-meaning-default").checked;
+
+      document.getElementById("q-counter").textContent = `${currentIndex + 1} / ${quizList.length}`;
+      document.getElementById("score-live").textContent = `점수: ${score}`;
+      document.getElementById("progress-fill").style.width = `${(currentIndex / quizList.length) * 100}%`;
+
+      const input = document.getElementById("answer-input");
+      input.value = "";
+      input.disabled = false;
+      input.focus();
+
+      document.getElementById("submit-btn").textContent = "정답 확인";
+
+      const feedback = document.getElementById("feedback");
+      feedback.className = "feedback";
+      feedback.textContent = "";
+
+      const hintBox = document.getElementById("hint-box");
+      const maskedSentence = current.sentence.replace(new RegExp(current.word, "gi"), "_____");
+      hintBox.innerHTML = `<strong>뜻:</strong> ${current.meaning}<br/><span style="font-size:0.85rem; color:#475569;">${maskedSentence}</span>`;
+
+      hintVisible = showMeaningDefault;
+      hintBox.classList.toggle("hidden", !hintVisible);
+
+      setTimeout(() => speakWord(0.95), 250);
+    }
+
+    function toggleHint() {
+      hintVisible = !hintVisible;
+      document.getElementById("hint-box").classList.toggle("hidden", !hintVisible);
+    }
+
+    async function saveWordResultToDb(item, isCorrect, userAns) {
+      if (!db || !currentSet) return;
+      const key = item.word.toLowerCase();
+      const prev = progressMap[key] || { attempts: 0, wrong_count: 0, streak: 0, needs_review: false };
+
+      const newAttempts = prev.attempts + 1;
+      const newWrongCount = isCorrect ? prev.wrong_count : prev.wrong_count + 1;
+      const newStreak = isCorrect ? prev.streak + 1 : 0;
+      const newNeedsReview = isCorrect ? (prev.needs_review && newStreak < 2) : true;
+
+      const payload = {
+        profile_key: PROFILE_KEY,
+        set_id: currentSet.id,
+        word: item.word,
+        meaning: item.meaning,
+        attempts: newAttempts,
+        wrong_count: newWrongCount,
+        streak: newStreak,
+        needs_review: newNeedsReview,
+        last_answer: userAns,
+        updated_at: new Date().toISOString()
+      };
+
+      progressMap[key] = payload;
+      try {
+        await db.from("spelling_word_progress").upsert(payload, {
+          onConflict: "profile_key,set_id,word"
+        });
+      } catch (err) {
+        console.warn("Word progress save failed:", err);
+      }
+    }
+
+    async function handleSubmit(e) {
+      e.preventDefault();
+      if (answered) {
+        currentIndex++;
+        if (currentIndex < quizList.length) {
+          loadQuestion();
+        } else {
+          await showResults();
+        }
+        return;
+      }
+
+      const input = document.getElementById("answer-input");
+      const userAns = input.value.trim().toLowerCase();
+      if (!userAns) {
+        input.focus();
+        return;
+      }
+
+      answered = true;
+      input.disabled = true;
+      const current = quizList[currentIndex];
+      const feedback = document.getElementById("feedback");
+      const isCorrect = userAns === current.word.toLowerCase();
+
+      if (isCorrect) {
+        score++;
+        document.getElementById("score-live").textContent = `점수: ${score}`;
+        feedback.className = "feedback correct";
+        feedback.innerHTML = `⭕ 정답입니다! <strong>${current.word}</strong> (${current.meaning})`;
+        speakWord(1.0);
+      } else {
+        sessionWrongList.push(current);
+        feedback.className = "feedback wrong";
+        feedback.innerHTML = `❌ 오답! 입력: <u>${userAns}</u> → 정답: <strong>${current.word}</strong> (${current.meaning})`;
+        speakWord(0.75);
+      }
+
+      saveWordResultToDb(current, isCorrect, userAns);
+
+      document.getElementById("submit-btn").textContent =
+        currentIndex + 1 < quizList.length ? "다음 문제 →" : "결과 보기";
+    }
+
+    async function showResults() {
+      document.getElementById("quiz-screen").classList.add("hidden");
+      const resultScreen = document.getElementById("result-screen");
+      resultScreen.style.display = "block";
+
+      document.getElementById("final-score").textContent = `${score} / ${quizList.length}`;
+      document.getElementById("result-msg").textContent =
+        sessionWrongList.length === 0
+          ? "완벽해요! 모든 단어의 스펠링을 정확히 맞혔습니다 🎉"
+          : `${sessionWrongList.length}개 단어가 오답 노트에 저장되었습니다.`;
+
+      const wrongContainer = document.getElementById("wrong-container");
+      const retryBtn = document.getElementById("retry-wrong-btn");
+      const wrongItems = document.getElementById("wrong-items");
+
+      if (sessionWrongList.length > 0) {
+        wrongContainer.classList.remove("hidden");
+        retryBtn.classList.remove("hidden");
+        wrongItems.innerHTML = sessionWrongList
+          .map(w => `<div class="wrong-item"><strong>${w.word}</strong><span>${w.meaning}</span></div>`)
+          .join("");
+      } else {
+        wrongContainer.classList.add("hidden");
+        retryBtn.classList.add("hidden");
+      }
+
+      const saveStatus = document.getElementById("save-status");
+      if (!db || !currentSet) {
+        saveStatus.textContent = "로컬 모드 (DB 미연결)";
+        return;
+      }
+
+      try {
+        const { error } = await db.from("spelling_quiz_sessions").insert({
+          profile_key: PROFILE_KEY,
+          set_id: currentSet.id,
+          set_title: currentSet.title,
+          mode: currentMode,
+          total_count: quizList.length,
+          correct_count: score,
+          wrong_words: sessionWrongList.map(w => w.word)
+        });
+
+        saveStatus.textContent = error
+          ? `⚠️ 세션 저장 실패: ${error.message}`
+          : "✅ 채점 결과 및 오답 DB 저장 완료";
+      } catch (err) {
+        saveStatus.textContent = `⚠️ 세션 저장 오류: ${err.message}`;
+      }
+    }
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.onvoiceschanged = getBestEnglishVoice;
+    }
+    loadWordSets();
+  </script>
+</body>
+</html>
