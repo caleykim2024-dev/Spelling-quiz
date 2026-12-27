@@ -24,5 +24,30 @@
         { "word": "transfer", "meaning": "이동하다, 옮기다, 갈아타다", "sentence": "Get off at city hall and transfer to the subway." }
       ]
     }
+    {
+  "id": "day-02",
+  "title": "DAY 02 (18단어)",
+  "words": [
+    { "word": "absence", "meaning": "부재, 결석, 결근", "sentence": "During my absence, my mother took care of the dog." },
+    { "word": "attack", "meaning": "공격하다, 공격, 발작", "sentence": "They attacked the enemy at dawn." },
+    { "word": "breathe", "meaning": "숨쉬다, 호흡하다", "sentence": "Take a deep breath before you jump in." },
+    { "word": "comment", "meaning": "언급, 논평, 논평하다", "sentence": "He did not make a comment about the movie." },
+    { "word": "degree", "meaning": "도, 정도, 학위", "sentence": "Water freezes at zero degrees." },
+    { "word": "electronic", "meaning": "전자의", "sentence": "Electronic dictionaries are very convenient." },
+    { "word": "fail", "meaning": "실패하다", "sentence": "How did you feel when you failed the test?" },
+    { "word": "grade", "meaning": "점수, 등급, 학년", "sentence": "I will be in the fifth grade." },
+    { "word": "jewel", "meaning": "보석", "sentence": "This necklace is made of expensive jewels." },
+    { "word": "lung", "meaning": "폐, 허파", "sentence": "Heavy smoking can cause lung disease." },
+    { "word": "object", "meaning": "물건, 물체, 목적, 목표", "sentence": "Do not touch any metal object." },
+    { "word": "port", "meaning": "항구, 항구도시", "sentence": "The ship reached the port after six months." },
+    { "word": "rather", "meaning": "꽤, 상당히, 오히려", "sentence": "It is rather difficult to solve." },
+    { "word": "retire", "meaning": "은퇴하다, 퇴직하다", "sentence": "He retired from teaching two years ago." },
+    { "word": "several", "meaning": "몇몇의, 몇 개의", "sentence": "Several students are waiting outside." },
+    { "word": "spin", "meaning": "회전하다, 돌리다, 회전, 돌기", "sentence": "Could you teach me how to spin a top?" },
+    { "word": "surround", "meaning": "둘러싸다, 에워싸다", "sentence": "The village is surrounded by high mountains." },
+    { "word": "treasure", "meaning": "보물", "sentence": "Namdaemun is a national treasure of Korea." }
+  ]
+}
+
   ]
 }
