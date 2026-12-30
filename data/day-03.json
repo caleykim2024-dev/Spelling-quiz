@@ -1,0 +1,24 @@
+{
+  "id": "day-03",
+  "title": "DAY 03 (18단어)",
+  "words": [
+    { "word": "accept", "meaning": "받아들이다, 수락하다", "sentence": "I had no choice but to accept the results." },
+    { "word": "attend", "meaning": "참석하다, (학교에) 다니다", "sentence": "A special guest will attend the concert tonight." },
+    { "word": "brilliant", "meaning": "뛰어난, 눈부신, 훌륭한", "sentence": "He was not only a brilliant doctor but also a great writer." },
+    { "word": "communicate", "meaning": "의사소통하다, 전하다", "sentence": "We should communicate in English in English class." },
+    { "word": "demand", "meaning": "요구, 수요, 요구하다", "sentence": "There is a high demand for safe food." },
+    { "word": "emergency", "meaning": "비상 (사태)", "sentence": "In case of emergency, press the alarm button." },
+    { "word": "familiar", "meaning": "익숙한, 친숙한, 잘 아는", "sentence": "I saw several familiar faces in the church." },
+    { "word": "grateful", "meaning": "감사하는, 고마워하는", "sentence": "I'm very grateful to you for all your help." },
+    { "word": "journal", "meaning": "잡지, 일간 신문, 일기", "sentence": "This medical journal is very popular with the public." },
+    { "word": "mad", "meaning": "화난, 미친", "sentence": "Are your parents still mad at you?" },
+    { "word": "odd", "meaning": "이상한, 특이한, 홀수의", "sentence": "One, three, and five are all odd numbers." },
+    { "word": "positive", "meaning": "긍정적인, 확신하는", "sentence": "We are all hoping for some positive results." },
+    { "word": "raw", "meaning": "날것의, 가공하지 않은", "sentence": "My grandmother doesn't enjoy raw fish." },
+    { "word": "review", "meaning": "검토, 복습, 재검토하다", "sentence": "The new rules are still under review." },
+    { "word": "shade", "meaning": "그늘, 그늘지게 하다, 가리다", "sentence": "Let's have lunch in the shade of a tree." },
+    { "word": "spirit", "meaning": "정신, 영혼, 기분", "sentence": "My grandmother is 80 years old, but she is young in spirit." },
+    { "word": "survive", "meaning": "살아남다, 생존하다", "sentence": "Only a few people survived the accident." },
+    { "word": "trick", "meaning": "속임수, 장난, 속이다", "sentence": "He is good at magic tricks." }
+  ]
+}
