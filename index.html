@@ -347,8 +347,17 @@
 
   <script>
     const PROFILE_KEY = "default";
-    const INDEX_URL = "./data/index.json";
-    const FALLBACK_DATA_URL = "./data/words.json";
+    const DATA_DIR = "./data";
+    const INDEX_URL = `${DATA_DIR}/index.json`;
+    const FALLBACK_DATA_URL = `${DATA_DIR}/words.json`;
+
+    function detectRepoFromPages() {
+      const hostParts = window.location.hostname.split(".");
+      const owner = hostParts.length >= 3 ? hostParts[0] : "caleykim2024-dev";
+      const pathParts = window.location.pathname.split("/").filter(Boolean);
+      const repo = pathParts.length > 0 ? pathParts[0] : "Spelling-quiz";
+      return { owner, repo };
+    }
 
     function resolveSupabaseConfig() {
       try {
@@ -406,10 +415,46 @@
     let answered = false;
     let hintVisible = false;
 
-    function normalizeSetsFromJson(data) {
+    function normalizeSetsFromJson(data, sourceName = "") {
       if (Array.isArray(data?.sets)) return data.sets;
-      if (data && Array.isArray(data.words)) return [data];
+      if (data && Array.isArray(data.words)) {
+        return [{
+          id: data.id || sourceName.replace(/\.json$/i, "") || "word-set",
+          title: data.title || sourceName.replace(/\.json$/i, "") || "단어 세트",
+          words: data.words
+        }];
+      }
       return [];
+    }
+
+    async function fetchJsonListFromGitHubDir() {
+      const { owner, repo } = detectRepoFromPages();
+      const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/data`;
+      const res = await fetch(apiUrl, { headers: { Accept: "application/vnd.github+json" } });
+      if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+
+      const items = await res.json();
+      if (!Array.isArray(items)) throw new Error("폴더 목록 형식 오류");
+
+      const jsonFiles = items
+        .filter(item =>
+          item.type === "file" &&
+          item.name.toLowerCase().endsWith(".json") &&
+          item.name.toLowerCase() !== "index.json"
+        )
+        .sort((a, b) => a.name.localeCompare(b.name, "en"));
+
+      if (jsonFiles.length === 0) return [];
+
+      const loaded = await Promise.all(
+        jsonFiles.map(async (file) => {
+          const fileUrl = `${DATA_DIR}/${encodeURIComponent(file.name)}?v=${Date.now()}`;
+          const fRes = await fetch(fileUrl);
+          if (!fRes.ok) throw new Error(`${file.name} (HTTP ${fRes.status})`);
+          return normalizeSetsFromJson(await fRes.json(), file.name);
+        })
+      );
+      return loaded.flat();
     }
 
     async function loadWordSets() {
@@ -420,24 +465,37 @@
 
       try {
         let sets = [];
-        const idxRes = await fetch(`${INDEX_URL}?v=${Date.now()}`);
 
-        if (idxRes.ok) {
-          const idxData = await idxRes.json();
-          const files = Array.isArray(idxData.files) ? idxData.files : [];
-          const results = await Promise.all(
-            files.map(async (path) => {
-              const sep = path.includes("?") ? "&" : "?";
-              const res = await fetch(`${path}${sep}v=${Date.now()}`);
-              if (!res.ok) throw new Error(`${path} (HTTP ${res.status})`);
-              return normalizeSetsFromJson(await res.json());
-            })
-          );
-          sets = results.flat();
-        } else {
+        // 1) data/ 폴더의 모든 .json 파일 자동 수집 (새 파일 추가 시 코드/목록 수정 불필요)
+        try {
+          sets = await fetchJsonListFromGitHubDir();
+        } catch (dirErr) {
+          console.warn("Auto directory scan fallback:", dirErr);
+        }
+
+        // 2) API 제한/로컬 환경 폴백: data/index.json
+        if (sets.length === 0) {
+          const idxRes = await fetch(`${INDEX_URL}?v=${Date.now()}`);
+          if (idxRes.ok) {
+            const idxData = await idxRes.json();
+            const files = Array.isArray(idxData.files) ? idxData.files : [];
+            const results = await Promise.all(
+              files.map(async (path) => {
+                const sep = path.includes("?") ? "&" : "?";
+                const res = await fetch(`${path}${sep}v=${Date.now()}`);
+                if (!res.ok) throw new Error(`${path} (HTTP ${res.status})`);
+                return normalizeSetsFromJson(await res.json(), path);
+              })
+            );
+            sets = results.flat();
+          }
+        }
+
+        // 3) 최종 폴백: data/words.json
+        if (sets.length === 0) {
           const res = await fetch(`${FALLBACK_DATA_URL}?v=${Date.now()}`);
-          if (!res.ok) throw new Error(`data/index.json 및 data/words.json 로드 실패 (HTTP ${res.status})`);
-          sets = normalizeSetsFromJson(await res.json());
+          if (!res.ok) throw new Error(`data 폴더에서 JSON 단어장을 찾지 못했습니다. (HTTP ${res.status})`);
+          sets = normalizeSetsFromJson(await res.json(), "words.json");
         }
 
         if (sets.length === 0) {
@@ -458,7 +516,7 @@
         errorBanner.innerHTML = `단어장 로드 실패: ${err.message}`;
         document.getElementById("set-badge").textContent = "로드 오류";
         statusEl.textContent = configFound
-          ? "config.js 확인됨 · 단어장 경로 점검 필요"
+          ? "config.js 확인됨 · data 폴더의 JSON 파일 점검 필요"
           : "⚠️ config.js에서 Supabase 설정을 찾지 못해 로컬 모드로 동작합니다.";
       }
     }
